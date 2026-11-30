@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { fb } from '@/lib/firebaseClient';
+import { isFriend } from '@/lib/liffFriend';
 import { APP_NAME, CATCHPHRASE, CATEGORIES, CategoryKey, BASE_KINDS, BaseKind, DEFAULT_RADIUS_KM } from '@/lib/config';
 import { useAuth } from './AuthProvider';
 
@@ -12,6 +14,19 @@ type MyCall = { id: string; category: CategoryKey; address: string; createdAt?: 
 export default function Home() {
   const { uid, user } = useAuth();
   const [calls, setCalls] = useState<MyCall[]>([]);
+  const [friend, setFriend] = useState<boolean | null>(null);
+  const router = useRouter();
+  const registered = !!(user?.bases?.home || user?.bases?.work);
+  const friendUrl = process.env.NEXT_PUBLIC_LINE_ADD_FRIEND_URL;
+
+  // 初めての人は案内へ
+  useEffect(() => {
+    if (user && !user.onboarded) router.replace('/welcome');
+  }, [user, router]);
+
+  useEffect(() => {
+    isFriend().then(setFriend);
+  }, []);
 
   // 自分が出した進行中のヘルプ（押した回数だけチャットがある）
   useEffect(() => {
@@ -33,6 +48,14 @@ export default function Home() {
         <p>{CATCHPHRASE}</p>
         <Link href="/about" className="about-link">{APP_NAME}とは？ 使い方を見る</Link>
       </header>
+
+      {(!registered || friend === false) && (
+        <div className="warn">
+          <strong>このままでは近くのヘルプが届きません</strong>
+          {!registered && <Link href="/setup" className="btn">自宅・職場を登録する</Link>}
+          {friend === false && friendUrl && <a href={friendUrl} className="btn green">LINE公式アカウントを友だち追加する</a>}
+        </div>
+      )}
 
       <Link href="/help" className="help-btn">
         <span>助けて<small>近くの仲間に知らせる</small></span>

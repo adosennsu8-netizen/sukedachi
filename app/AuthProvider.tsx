@@ -11,6 +11,7 @@ export type UserDoc = {
   notify?: boolean;
   radiusKm?: number;
   suspended?: boolean;
+  onboarded?: boolean;
   bases?: Partial<Record<'home' | 'work', { address: string }>>;
 };
 

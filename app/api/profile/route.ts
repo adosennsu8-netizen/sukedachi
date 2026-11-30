@@ -51,6 +51,7 @@ export const POST = handle(async (req) => {
     update.name = name;
   }
   if (body.notify !== undefined) update.notify = !!body.notify;
+  if (body.onboarded !== undefined) update.onboarded = !!body.onboarded;
   if (body.radiusKm !== undefined) {
     const r = Number(body.radiusKm);
     if (!(RADIUS_OPTIONS_KM as readonly number[]).includes(r)) throw new HttpError(400, '距離が不正です');
