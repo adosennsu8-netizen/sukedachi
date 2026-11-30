@@ -31,6 +31,7 @@ export default function Home() {
       <header className="brand">
         <h1>{APP_NAME}</h1>
         <p>{CATCHPHRASE}</p>
+        <Link href="/about" className="about-link">{APP_NAME}とは？ 使い方を見る</Link>
       </header>
 
       <Link href="/help" className="help-btn">
@@ -73,6 +74,12 @@ export default function Home() {
       </nav>
 
       <a href="tel:110" className="btn ghost" style={{ marginTop: 28 }}>110番に電話する</a>
+
+      <nav className="footer-links">
+        <Link href="/about">{APP_NAME}とは</Link>
+        <Link href="/terms">利用規約</Link>
+        <Link href="/privacy">プライバシーポリシー</Link>
+      </nav>
     </>
   );
 }

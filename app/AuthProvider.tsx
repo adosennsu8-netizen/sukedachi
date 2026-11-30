@@ -18,7 +18,7 @@ type Ctx = { uid: string | null; user: UserDoc | null; error: string | null; rea
 const AuthCtx = createContext<Ctx>({ uid: null, user: null, error: null, ready: false });
 export const useAuth = () => useContext(AuthCtx);
 
-const PUBLIC_PATHS = ['/stats'];
+const PUBLIC_PATHS = ['/stats', '/about', '/terms', '/privacy'];
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();

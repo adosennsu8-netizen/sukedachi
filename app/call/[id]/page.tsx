@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { addDoc, collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { api, fb, getPosition, mapLink } from '@/lib/firebaseClient';
-import { APP_NAME, CATEGORIES, CategoryKey, EXPAND_AFTER_SEC, RESPONDER_RULES } from '@/lib/config';
+import { APP_NAME, CATEGORIES, CategoryKey, EXPAND_AFTER_SEC, RESPONDER_RULES, wantedLabel } from '@/lib/config';
 import { useAuth } from '../../AuthProvider';
 
 type Call = {
@@ -12,6 +12,7 @@ type Call = {
   ownerName: string;
   members: string[];
   category: CategoryKey;
+  wanted?: number;
   status: 'open' | 'resolved';
   code: string;
   address: string;
@@ -98,6 +99,8 @@ export default function CallPage({ params }: { params: { id: string } }) {
   const list = Object.values(responders);
   const goingN = list.filter((r) => r.status === 'going').length;
   const arrivedN = list.filter((r) => r.status === 'arrived').length;
+  const wanted = call.wanted || 2;
+  const full = wanted < 3 && goingN + arrivedN >= wanted;
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -130,6 +133,7 @@ export default function CallPage({ params }: { params: { id: string } }) {
       `【${APP_NAME} ヘルプ記録】`,
       `発信日時：${date}`,
       `種別：${CATEGORIES[c.category]}`,
+      `希望人数：${wantedLabel(wanted)}`,
       `場所：${c.address}付近（${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}）`,
       `状態：${open ? '対応中' : '終了'}`,
       `通知した人数：${c.notified}人／向かった人：${goingN + arrivedN}人／到着：${arrivedN}人`,
@@ -163,6 +167,9 @@ export default function CallPage({ params }: { params: { id: string } }) {
         </div>
         <p style={{ margin: '8px 0 0', fontWeight: 700 }}>{call.address}付近</p>
         <a href={mapLink(call.lat, call.lng)} target="_blank" rel="noreferrer" className="muted">地図アプリで開く ↗</a>
+        <p className="muted" style={{ margin: '6px 0 0' }}>
+          希望人数：<strong>{wantedLabel(wanted)}</strong>{full && '（集まりました）'}
+        </p>
         <div className="tally">
           <div><span className="count">{goingN}</span><small>向かっている</small></div>
           <div><span className="count arrived">{arrivedN}</span><small>到着</small></div>
@@ -187,13 +194,19 @@ export default function CallPage({ params }: { params: { id: string } }) {
 
       {open && !isOwner && (
         <>
-          {!mine && (
+          {!mine && full && (
+            <div className="card" style={{ textAlign: 'center' }}>
+              <h2>必要な人数が集まりました</h2>
+              <p className="muted" style={{ margin: 0 }}>ありがとうございます。今回は駆けつけ不要です。</p>
+            </div>
+          )}
+          {!mine && !full && (
             <div className="card">
               <h2>駆けつける人のルール</h2>
               <ol className="rules">{RESPONDER_RULES.map((r) => <li key={r}>{r}</li>)}</ol>
             </div>
           )}
-          {!mine && <button className="btn red" disabled={busy} onClick={() => respond('go')}>助けに行く</button>}
+          {!mine && !full && <button className="btn red" disabled={busy} onClick={() => respond('go')}>助けに行く</button>}
           {mine?.status === 'going' && (
             <>
               <button className="btn red" style={{ padding: 18, fontSize: 18 }} disabled={busy} onClick={() => respond('arrive')}>到着した</button>

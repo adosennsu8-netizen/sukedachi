@@ -4,7 +4,7 @@ import { reverseGeocode } from '@/lib/server/geo';
 import { pushEach } from '@/lib/server/line';
 import { findRecipients } from '@/lib/server/points';
 import { notifyText } from '@/lib/server/notify';
-import { CATEGORIES, isCategory, STAGE1_NOTIFY } from '@/lib/config';
+import { CATEGORIES, isCategory, STAGE1_NOTIFY, WANTED_OPTIONS } from '@/lib/config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +21,7 @@ export const POST = handle(async (req) => {
     throw new HttpError(400, '公共の場での見知らぬ相手とのトラブルのみ対象です');
   }
   const { lat, lng } = parseLatLng(body);
+  const wanted = (WANTED_OPTIONS as readonly number[]).includes(Number(body.wanted)) ? Number(body.wanted) : 2;
   const { db } = admin();
 
   // 停止中チェックと24時間の回数制限
@@ -56,6 +57,7 @@ export const POST = handle(async (req) => {
     ownerName: user.name,
     members: [uid, ...first.map((r) => r.uid)],
     category,
+    wanted,
     status: 'open',
     code,
     lat,
@@ -68,7 +70,7 @@ export const POST = handle(async (req) => {
     notified: first.length,
     expanded: reserve.length === 0,
   });
-  if (reserve.length) await callRef.collection('private').doc('reserve').set({ list: reserve, category, address });
+  if (reserve.length) await callRef.collection('private').doc('reserve').set({ list: reserve, category, address, wanted });
   await callRef.collection('messages').add({
     type: 'system',
     text: `ヘルプコール：${CATEGORIES[category]}／${address}付近`,
@@ -83,7 +85,7 @@ export const POST = handle(async (req) => {
     ),
   );
 
-  await pushEach(first.map((r) => ({ to: r.uid, text: notifyText(category, address, r, callRef.id) })));
+  await pushEach(first.map((r) => ({ to: r.uid, text: notifyText(category, address, r, callRef.id, wanted) })));
 
   return { id: callRef.id, notified: first.length };
 });

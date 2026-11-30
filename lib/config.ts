@@ -34,3 +34,8 @@ export const EXPAND_AFTER_SEC = 120; // この秒数たっても向かう人が�
 export const EXPAND_IF_RESPONDERS_BELOW = 2;
 export const AUTO_CLOSE_MIN = 30; // ヘルプ者の操作がこの分数ないと自動終了
 export const SUSPEND_AFTER_REPORTS = 2; // いたずら報告されたヘルプ数がこれに達したら発信停止
+
+/** ヘルプ者が来てほしい人数（3 = 3人以上 = 上限なし） */
+export const WANTED_OPTIONS = [1, 2, 3] as const;
+export type Wanted = (typeof WANTED_OPTIONS)[number];
+export const wantedLabel = (w: number) => (w >= 3 ? '3人以上' : `${w}人`);

@@ -23,6 +23,9 @@ export const POST = handle(async (req, { params }) => {
 
   await db.runTransaction(async (tx) => {
     const r = await tx.get(rRef);
+    const all = action === 'go' && !r.exists ? await tx.get(ref.collection('responders')) : null;
+    const wanted = call.wanted || 2;
+    if (all && wanted < 3 && all.size >= wanted) throw new HttpError(409, '必要な人数が集まっています。ありがとうございます');
     const status = r.data()?.status;
     if (action === 'go' && !r.exists) {
       tx.set(rRef, { name, status: 'going', at: FieldValue.serverTimestamp() });

@@ -1,7 +1,7 @@
 import { admin, handle, FieldValue, requireUid } from '@/lib/server/admin';
 import { getOpenCall, assertMember } from '@/lib/server/calls';
 import { pushEach } from '@/lib/server/line';
-import { EXPAND_AFTER_SEC, EXPAND_IF_RESPONDERS_BELOW } from '@/lib/config';
+import { EXPAND_AFTER_SEC } from '@/lib/config';
 import { notifyText } from '@/lib/server/notify';
 
 export const runtime = 'nodejs';
@@ -24,7 +24,7 @@ export const POST = handle(async (req, { params }) => {
     const reserve = (await tx.get(ref.collection('private').doc('reserve'))).data();
     if (fresh.expanded) return null;
     tx.update(ref, { expanded: true });
-    if (responders.size >= EXPAND_IF_RESPONDERS_BELOW || !reserve?.list?.length) return null;
+    if (responders.size >= (fresh.wanted || 2) || !reserve?.list?.length) return null;
     tx.update(ref, {
       members: FieldValue.arrayUnion(...reserve.list.map((r: any) => r.uid)),
       notified: FieldValue.increment(reserve.list.length),
@@ -38,6 +38,6 @@ export const POST = handle(async (req, { params }) => {
   });
   if (!result) return { expanded: false };
 
-  await pushEach(result.list.map((r: any) => ({ to: r.uid, text: notifyText(result.category, result.address, r, params.id) })));
+  await pushEach(result.list.map((r: any) => ({ to: r.uid, text: notifyText(result.category, result.address, r, params.id, result.wanted) })));
   return { expanded: true, added: result.list.length };
 });

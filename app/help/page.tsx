@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, getPosition } from '@/lib/firebaseClient';
-import { CATEGORIES, CategoryKey } from '@/lib/config';
+import { CATEGORIES, CategoryKey, WANTED_OPTIONS, Wanted, wantedLabel } from '@/lib/config';
 
 const HOLD_MS = 2000;
 
@@ -33,6 +33,7 @@ export default function Help() {
   const [isPublic, setIsPublic] = useState(false);
   const [stranger, setStranger] = useState(false);
   const [category, setCategory] = useState<CategoryKey | null>(null);
+  const [wanted, setWanted] = useState<Wanted>(2);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,7 +45,7 @@ export default function Help() {
     setError(null);
     try {
       const pos = await getPosition();
-      const res = await api<{ id: string }>('/api/calls', { category, public: true, stranger: true, ...pos });
+      const res = await api<{ id: string }>('/api/calls', { category, wanted, public: true, stranger: true, ...pos });
       router.replace(`/call/${res.id}`);
     } catch (e: any) {
       setError(e.message);
@@ -87,10 +88,22 @@ export default function Help() {
       )}
 
       {eligible && category && (
+        <div className="card">
+          <h2>3. 来てほしい人数</h2>
+          <div className="choices" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
+            {WANTED_OPTIONS.map((w) => (
+              <button key={w} className={`choice ${wanted === w ? 'on' : ''}`} onClick={() => setWanted(w)}>{wantedLabel(w)}</button>
+            ))}
+          </div>
+          <p className="muted" style={{ margin: '8px 0 0' }}>人数が集まると、それ以上は駆けつけません（3人以上は上限なし）。</p>
+        </div>
+      )}
+
+      {eligible && category && (
         <>
           <HoldButton busy={busy} onHold={send} />
           <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
-            虚偽・いたずらのヘルプはアカウント停止の対象です
+            虚偽・いたずらのヘルプはアカウント停止の対象です（<Link href="/terms">利用規約</Link>）
           </p>
         </>
       )}
